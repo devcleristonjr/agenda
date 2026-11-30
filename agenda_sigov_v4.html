@@ -459,7 +459,7 @@ dialog{border:1px solid #dfe5ec;border-radius:16px!important;box-shadow:0 24px 8
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items)); } catch { alert("Não foi possível persistir os dados. O armazenamento local pode estar cheio."); }
       }
 
-      const state = { items: loadItems(), date: DEMO_DATE, query: "", status: "all", type: "all", view: "day", executive: false };
+      const state = { items: loadItems(), date: toISODate(new Date()), query: "", status: "all", type: "all", view: "day", executive: false };
 
       /* ===== Consultas ===== */
       const byStart = (a, b) => Number(isBirthday(b)) - Number(isBirthday(a)) || a.start.localeCompare(b.start);

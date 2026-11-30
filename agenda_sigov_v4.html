@@ -513,7 +513,7 @@ dialog{border:1px solid #dfe5ec;border-radius:16px!important;box-shadow:0 24px 8
         if (birthday) return `<article class="birthday-row"><span class="birthday-icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h16v8H4zM3 21h18M4 16c2 2 4 2 6 0 2 2 4 2 6 0 2 2 3 2 4 0M8 13V9m4 4V9m4 4V9M8 6v1m4-3v3m4-1v1"/></svg></span><div class="birthday-info"><button class="birthday-name" data-action="details" data-id="${escapeHtml(m.id)}">${escapeHtml(m.name)}</button><div class="sub">${escapeHtml(["Aniversário",m.role,m.org].filter(Boolean).join(" · "))}</div></div><button class="btn light sm operational" data-action="menu" data-id="${escapeHtml(m.id)}" aria-label="Ações de ${escapeHtml(m.name)}">•••</button></article>`;
         const cls = isHearing(m) ? (STATUS_CLASS[m.status] || "") : "";
         const type = typeOf(m);
-        const next = isHearing(m) ? NEXT_STEP[m.status] : null;
+        const next = v941Step(m);
         const detail = [m.role, m.org,m.origin==="spontaneous"?"Visita espontânea":""].filter(Boolean).join(" - ");
         return `
           <article class="row ${cls} ${current ? "now" : ""}" style="--type-color: ${TYPES[type]}">
@@ -524,7 +524,7 @@ dialog{border:1px solid #dfe5ec;border-radius:16px!important;box-shadow:0 24px 8
             </div>
             <div class="place">${birthday ? "" : escapeHtml(m.place)}${m.address ? `<div class="sub">${escapeHtml(m.address)}</div>` : ""}${m.topic ? `<div class="sub">Pauta: ${escapeHtml(m.topic)}</div>` : ""}${isHearing(m) && m.arrivedAt ? `<div class="sub">Chegada: ${escapeHtml(m.arrivedAt)}${m.startedAt ? " · Início: "+escapeHtml(m.startedAt) : ""}${m.finishedAt ? " · Fim: "+escapeHtml(m.finishedAt) : ""}</div>` : ""}</div>
             <div class="state">
-              ${isHearing(m) ? `<span class="pill ${cls}">${escapeHtml(m.status === "No prédio" ? "Em atendimento" : m.status)}${m.status==="Aguardando" && state.date===toISODate(new Date()) && m.arrivedAt ? " · "+elapsed(m.arrivedAt)+" min" : ""}</span>` : ""}
+              ${isHearing(m) ? `<span class="pill ${cls}">${escapeHtml(rxLabels[rxStage(m)]||m.status)}${m.status==="Aguardando" && state.date===toISODate(new Date()) && m.arrivedAt ? " · "+elapsed(m.arrivedAt)+" min" : ""}</span>` : ""}
               ${current ? '<span class="pill now-tag">Agora</span>' : ""}
               ${conflict ? '<span class="pill warn">Conflito de horário</span>' : ""}
             </div>
@@ -715,7 +715,8 @@ dialog{border:1px solid #dfe5ec;border-radius:16px!important;box-shadow:0 24px 8
       }
 
       /* ===== Ações ===== */
-      function advanceStatus(id){const i=state.items.find(x=>x.id===id);if(!i)return;const s=rxStage(i);if(s==="expected"){switchModule("reception");rxDate=i.date;render();v8Open(i);return;}if(["forwarded","serving"].includes(s)){rxAction(i,"next");return;}toast("Acompanhe a autorização na central do gabinete.");}
+      function v941Step(i){if(!isHearing(i)||i.date!==toISODate(new Date()))return null;const s=rxStage(i);if(s==="expected"&&v94Can("reception",i))return {label:"Registrar chegada"};if(s==="forwarded"&&v94Can("service",i))return {label:"Iniciar atendimento"};if(s==="serving"&&v94Can("service",i))return {label:"Finalizar atendimento"};return null;}
+function advanceStatus(id){const i=state.items.find(x=>x.id===id);if(!i)return;const s=rxStage(i);if(s==="expected"){switchModule("reception");rxDate=i.date;render();v8Open(i);return;}if(["forwarded","serving"].includes(s)){rxAction(i,"next");return;}toast(s==="authorized"?"Subida autorizada. Aguarde a recepção registrar o encaminhamento.":s==="notified"||s==="arrived"?"Aguardando autorização da secretaria.": "Ação indisponível nesta etapa.");}
       function handleItemClick(event) {
         const button = event.target.closest("[data-action]");
         if (!button) return;
@@ -745,8 +746,8 @@ dialog{border:1px solid #dfe5ec;border-radius:16px!important;box-shadow:0 24px 8
         panel.innerHTML=[[current,"AGORA"],[next,"PRÓXIMO COMPROMISSO"]].map(([i,label])=>'<div class="card live-card"><small>'+label+'</small><strong>'+escapeHtml(i?.name||"Nenhum compromisso")+'</strong>'+(i?'<div>'+escapeHtml(formatRange(i))+(i.startedAt?" · "+elapsed(i.startedAt)+" min de atendimento":"")+'</div><button class="btn light sm" data-action="details" data-id="'+escapeHtml(i.id)+'">Ver detalhes</button>':'')+'</div>').join("");
       }
       function showDetails(i){if(!v94Own(i))return;
-        detailId=i.id;const panel=$("#details"),step=isHearing(i)&&NEXT_STEP[i.status];
-        const fields=[["Agendas",v8Agendas(i).join(" · ")],["Natureza",i.nature],["Categoria",i.birthdayCategory],["Saída prevista",i.travelStart],["Retorno previsto",i.travelEnd],["Equipe",i.travelTeam],["Anfitrião",i.host],["Situação externa",typeOf(i)==="Visita externa"?i.status:""],["Tipo",i.kind==="gov"?"Reserva GOV":typeOf(i)],["Data",formatShortDate(state.date)],["Horário",isBirthday(i)?"Dia todo":formatRange(i)],["Cargo",i.role],["Município",i.municipality],["Instituição",i.org],["Local",i.place],["Endereço",i.address],["Pauta",i.topic],["Status",i.kind==="gov"?i.confirmation:isHearing(i)?(i.status==="No prédio"?"Em atendimento":i.status):""],...(!state.executive?[["Observações internas",i.notes],["Chegada",i.arrivedAt],["Início real",i.startedAt],["Término real",i.finishedAt]]:[])];
+        detailId=i.id;const panel=$("#details"),step=v941Step(i);
+        const fields=[["Agendas",v8Agendas(i).join(" · ")],["Natureza",i.nature],["Categoria",i.birthdayCategory],["Saída prevista",i.travelStart],["Retorno previsto",i.travelEnd],["Equipe",i.travelTeam],["Anfitrião",i.host],["Situação externa",typeOf(i)==="Visita externa"?i.status:""],["Tipo",i.kind==="gov"?"Reserva GOV":typeOf(i)],["Data",formatShortDate(state.date)],["Horário",isBirthday(i)?"Dia todo":formatRange(i)],["Cargo",i.role],["Município",i.municipality],["Instituição",i.org],["Local",i.place],["Endereço",i.address],["Pauta",i.topic],["Status",i.kind==="gov"?i.confirmation:isHearing(i)?rxLabels[rxStage(i)]:""],...(!state.executive?[["Observações internas",i.notes],["Chegada",i.arrivedAt],["Início real",i.startedAt],["Término real",i.finishedAt]]:[])];
         $("#detail-body").innerHTML='<h2>'+escapeHtml(i.name)+'</h2><dl>'+fields.filter(x=>x[1]).map(x=>'<div class="detail-field'+(["Pauta","Observações internas","Endereço"].includes(x[0])?' detail-wide':'')+'"><dt>'+x[0]+'</dt><dd>'+escapeHtml(x[1])+'</dd></div>').join("")+'</dl>'+(!state.executive&&!isBirthday(i)?v92Summary(i):'')+timeline(i)+(!state.executive?'<div class="detail-actions">'+(step?'<button class="btn primary" data-detail="advance">'+step.label+'</button>':'')+'<button class="btn light" data-detail="edit">Editar</button><button class="btn light" data-detail="duplicate">Duplicar</button></div>':'');
         if(!panel.open)panel.showModal();
       }

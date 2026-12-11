@@ -432,6 +432,38 @@ dialog .actions{gap:8px;border-top:1px solid #e2e8f0;padding-top:12px}
 :is(#v93-gabinete .v93-gab-row,.v104-rx-list .rx-row).v108-status-red{border-color:#f87171;background:#fff7f7}
 .v108-add-guest{color:#970808;border-color:#c98c8c;background:#fff;font-weight:600;white-space:normal}
 .v101-nav-icon{width:28px;height:28px;display:grid;place-items:center;flex:none;color:#64748b}.v101-nav-icon svg{width:20px;height:20px}.v101-nav.active-tab .v101-nav-icon{color:inherit}
+
+/* Calendario - visual leve, sem alterar navegacao ou registros */
+#navigation{border:1px solid #e2e8f0;gap:12px;padding:14px 16px}
+#navigation #views{display:flex;gap:3px;background:#f1f5f9;padding:4px;border-radius:9px}
+#navigation #views .btn{border:0;background:transparent;box-shadow:none;padding:7px 14px;color:#64748b}
+#navigation #views .btn[aria-pressed=true]{background:#fff;color:#970808;box-shadow:0 1px 3px #0f172a18}
+#week-strip{gap:6px;border-top:1px solid #eef2f6;padding-top:12px}
+#week-strip button{background:#fff;border:1px solid transparent;border-radius:10px;padding:10px 3px;min-height:84px;gap:5px}
+#week-strip button:hover{background:#f8fafc;border-color:#e2e8f0}
+#week-strip button b{font-size:22px;line-height:1.1;font-weight:650}
+#week-strip button small{color:#64748b;font-weight:600}
+#week-strip button[aria-current=date]{background:#fff1f2;border-color:#970808;color:#970808}
+#week-strip button.v109-today b{background:#970808;color:white;border-radius:50%;width:32px;height:32px;display:grid;place-items:center}
+#week-strip .v109-strip-count{font-size:10px;color:#64748b;white-space:nowrap}
+#calendar .v109-cal-head{text-transform:capitalize;font-size:17px;font-weight:700;padding:16px}
+.v109-cal-scroll{overflow:auto;padding:0 12px 12px}
+#calendar .v109-grid{grid-template-columns:repeat(7,minmax(100px,1fr));gap:1px;padding:0;min-width:700px;background:#e2e8f0;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}
+.v109-week-label{background:#f8fafc;padding:10px 6px;text-align:center;font-size:12px;font-weight:600;color:#64748b}
+#calendar .calendar-day{border:0;border-radius:0;background:#fff;min-height:110px;padding:8px;display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:left;color:#334155;min-width:0}
+#calendar .week .calendar-day{min-height:220px}
+#calendar .calendar-day.v109-weekend{background:#f8fafc}
+#calendar .calendar-day.muted{background:#f8fafc;color:#94a3b8;opacity:.7}
+#calendar .calendar-day:hover{background:#f8fafc}
+#calendar .calendar-day[aria-current=date]{background:#fff5f5;box-shadow:inset 0 0 0 2px #970808}
+.v109-day-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:28px}
+#calendar .v109-day-top b{font-size:14px;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;margin:0}
+#calendar .v109-today .v109-day-top b{background:#970808;color:#fff}
+.v109-count{font-size:10px;color:#64748b;background:#eef2f6;border-radius:5px;padding:2px 5px}
+#calendar .calendar-day small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-left:3px solid var(--event-color,#64748b);background:#f1f5f9;color:#334155;border-radius:4px;padding:5px;font-size:11px;line-height:1.35}
+#calendar .calendar-day small span{font-weight:700}
+.v109-more{font-size:10px;color:#64748b;padding:2px 4px}
+@media(max-width:700px){#week-strip{grid-template-columns:repeat(7,minmax(76px,1fr));overflow:auto}}
 </style>
   </head>
   <body>
@@ -714,10 +746,10 @@ dialog .actions{gap:8px;border-top:1px solid #e2e8f0;padding-top:12px}
         const offset=state.view==="month"?(parseISODate(first).getDay()+6)%7:0;
         const start=shiftDate(first,-offset);
         const n=state.view==="week"?7:Math.ceil((offset+new Date(d.getFullYear(),d.getMonth()+1,0).getDate())/7)*7;
-        panel.innerHTML='<div class="head">'+escapeHtml(state.view==="week"?"Semana de "+formatShortDate(first):d.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}))+'</div><div class="calendar-grid">'+Array.from({length:n},(_,j)=>{
+        panel.innerHTML='<div class="head v109-cal-head">'+escapeHtml(state.view==="week"?"Semana de "+formatShortDate(first):d.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}))+'</div><div class="v109-cal-scroll"><div class="calendar-grid v109-grid '+state.view+'">'+["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(x=>'<span class="v109-week-label">'+x+'</span>').join("")+Array.from({length:n},(_,j)=>{
           const date=shiftDate(start,j), items=state.items.filter(i=>i.kind!=="visit"&&!isBirthday(i)&&occurs(i,date)&&v8Visible(i)).sort(byStart);
-          return '<button class="calendar-day '+(date.slice(0,7)!==state.date.slice(0,7)&&state.view==="month"?"muted":"")+'" data-date="'+date+'" aria-current="'+(date===state.date?"date":"false")+'"><b>'+formatShortDate(date).slice(0,5)+' · '+escapeHtml(formatWeekday(date))+'</b>'+items.map(i=>'<small style="--event-color:'+(i.kind==="gov"?"var(--wine)":TYPES[typeOf(i)])+'">'+(isBirthday(i)?"🎂 ":escapeHtml(formatTime(i.start))+" ")+escapeHtml(i.name)+'</small>').join("")+'</button>';
-        }).join("")+'</div>';
+          return '<button class="calendar-day '+(date.slice(0,7)!==state.date.slice(0,7)&&state.view==="month"?"muted ":"")+(date===toISODate(new Date())?"v109-today ":"")+(j%7>=5?"v109-weekend":"")+'" data-date="'+date+'" aria-current="'+(date===state.date?"date":"false")+'"><span class="v109-day-top"><b>'+date.slice(-2)+'</b>'+(items.length?'<span class="v109-count">'+items.length+'</span>':'')+'</span>'+items.slice(0,state.view==="month"?3:items.length).map(i=>'<small style="--event-color:'+(i.kind==="gov"?"var(--wine)":TYPES[typeOf(i)])+'" title="'+escapeHtml(formatTime(i.start)+" "+i.name)+'"><span>'+escapeHtml(formatTime(i.start))+'</span> '+escapeHtml(i.name)+'</small>').join("")+(state.view==="month"&&items.length>3?'<span class="v109-more">+'+(items.length-3)+' compromissos</span>':'')+'</button>';
+        }).join("")+'</div></div>';
       }
       function navigate(delta){
         if(state.view==="month"){const d=parseISODate(state.date);d.setDate(1);d.setMonth(d.getMonth()+delta);goToDate(toISODate(d));}
@@ -875,7 +907,7 @@ function advanceStatus(id){const i=state.items.find(x=>x.id===id);if(!i)return;i
       function minutes(t){if(!t)return null;const [h,m]=t.split(":").map(Number);return h*60+m;}
       function duration(a,b){return a&&b?Math.max(0,minutes(b)-minutes(a)):null;}
       function timeline(i){if(!isHearing(i)||state.executive)return "";const stages=[["Chegada registrada",i.arrivedAt],["Subida autorizada",i.authorizedAt],["Encaminhado para atendimento",i.forwardedAt||i.startedAt],["Atendimento finalizado",i.finishedAt],["Saída registrada",i.departedAt]];const wait=duration(i.arrivedAt,i.startedAt), service=duration(i.startedAt,i.finishedAt);return '<section class="attendance-history"><h3>Histórico do atendimento</h3>'+stages.map(([label,time])=>'<div class="history-stage"><span class="history-dot '+(time?"complete":"")+'"></span><span>'+label+'</span><b>'+escapeHtml(time||"Não registrado")+'</b></div>').join("")+((wait!==null||service!==null)?'<div class="history-metrics">'+(wait!==null?'<span>Tempo de espera <b>'+wait+' min</b></span>':'')+(service!==null?'<span>Duração <b>'+service+' min</b></span>':'')+'</div>':'')+'</section>';}
-      function renderWeekStrip(){const panel=$("#week-strip");panel.hidden=state.view!=="day";if(panel.hidden)return;const first=shiftDate(state.date,-((parseISODate(state.date).getDay()+6)%7));panel.innerHTML=Array.from({length:7},(_,j)=>{const date=shiftDate(first,j),n=state.items.filter(i=>!isBirthday(i)&&i.kind!=="visit"&&v8Visible(i)&&occurs(i,date)&&active(i)&&i.confirmation!=="Cancelado").length;return '<button data-week-date="'+date+'" aria-current="'+(date===state.date?"date":"false")+'"><small>'+["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"][j]+'</small><b>'+date.slice(-2)+'</b><span>'+n+' reg.</span></button>';}).join("");}
+      function renderWeekStrip(){const panel=$("#week-strip");panel.hidden=state.view!=="day";if(panel.hidden)return;const first=shiftDate(state.date,-((parseISODate(state.date).getDay()+6)%7));panel.innerHTML=Array.from({length:7},(_,j)=>{const date=shiftDate(first,j),n=state.items.filter(i=>!isBirthday(i)&&i.kind!=="visit"&&v8Visible(i)&&occurs(i,date)&&active(i)&&i.confirmation!=="Cancelado").length;return '<button class="'+(date===toISODate(new Date())?"v109-today":"")+'" data-week-date="'+date+'" aria-current="'+(date===state.date?"date":"false")+'" aria-label="'+escapeHtml(formatShortDate(date)+", "+n+" compromissos")+'"><small>'+["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"][j]+'</small><b>'+date.slice(-2)+'</b><span class="v109-strip-count">'+(n?n+(n===1?" compromisso":" compromissos"):"Livre")+'</span></button>';}).join("");}
       function renderAlerts(meetings){const panel=$("#agenda-alerts"),today=state.date===toISODate(new Date()),items=meetings.filter(i=>active(i)&&!isBirthday(i)),messages=[];if(today)items.filter(i=>isHearing(i)&&["Previsto","Aguardando"].includes(i.status)&&i.start<nowHHMM()).forEach(i=>messages.push("Atraso de "+duration(i.start,nowHHMM())+" min · "+i.name));const conflicts=findConflicts(items);if(conflicts.size)messages.push("Conflito de horário · "+conflicts.size+" registros");for(let j=1;j<items.length;j++){const a=items[j-1],b=items[j],gap=duration(a.end,b.start);if(a.end&&b.start>=a.end&&gap<30&&a.place&&b.place&&a.place!==b.place&&(typeOf(a)==="Evento"||typeOf(b)==="Evento"))messages.push("Verificar deslocamento · "+gap+" min entre "+a.name+" e "+b.name);}panel.hidden=!messages.length||state.executive;panel.innerHTML=messages.map(m=>'<div class="agenda-alert">⚠ '+escapeHtml(m)+'</div>').join("");}
       let quickItem=null,quickAnchor=null;
       function closeQuickMenu(){ $("#quick-menu").hidden=true;quickAnchor?.setAttribute("aria-expanded","false");quickItem=null; }
